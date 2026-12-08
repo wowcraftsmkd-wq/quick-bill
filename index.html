@@ -164,6 +164,9 @@ main{max-width:1240px;margin:0 auto;padding:16px max(4vw,12px) 120px}
       <div><label for="s_foot">ബില്ലിന് താഴെ എഴുത്ത്</label><input id="s_foot"></div>
       <button class="pri" id="sSave">സേവ് ചെയ്യുക</button>
       <p class="note">എല്ലാ ഡാറ്റയും ഈ ഫോണിൽ മാത്രം സൂക്ഷിക്കുന്നു. സാമ്പിൾ വിവരങ്ങൾ മാറ്റി നിങ്ങളുടേത് ചേർക്കുക.</p>
+      <h2 style="margin:10px 0 0">ബാക്കപ്പ്</h2>
+      <div class="row2"><button class="ghost" id="bk">ബാക്കപ്പ് സേവ്</button><label class="ghost" style="display:flex;align-items:center;justify-content:center;border-radius:10px;min-height:44px;font-weight:600;cursor:pointer;margin:0;color:var(--ink)">റീസ്റ്റോർ<input type="file" accept=".json,application/json" id="rs" hidden></label></div>
+      <p class="note">ഫോൺ മാറുമ്പോഴും ബ്രൗസർ ക്ലിയർ ചെയ്യുന്നതിന് മുൻപും ബാക്കപ്പ് എടുത്ത് WhatsApp-ൽ സ്വന്തം നമ്പറിലേക്ക് അയച്ചുവെക്കൂ. പുതിയ ഫോണിൽ റീസ്റ്റോർ അമർത്തി ആ ഫയൽ തിരഞ്ഞെടുത്താൽ ബിൽ ഹിസ്റ്ററി ഉൾപ്പെടെ എല്ലാം തിരികെ കിട്ടും.</p>
     </div>
   </div>
 </section>
@@ -204,6 +207,7 @@ main{max-width:1240px;margin:0 auto;padding:16px max(4vw,12px) 120px}
 @media print{body *{visibility:hidden}#bill,#bill *{visibility:visible}#bill{position:absolute;left:0;top:0;width:100%!important}.mod{background:none;padding:0}}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;z-index:30;font-size:14px;opacity:0;transition:.25s;pointer-events:none;max-width:90vw;text-align:center}
 .toast.on{opacity:1}
+.pw{text-align:center;font-size:10px;color:#9ca3af;padding:0 20px 10px}
 </style>
 <div class="mod" id="mod"><div id="bill" class="a5"></div></div>
 <div class="acts">
@@ -221,8 +225,10 @@ main{max-width:1240px;margin:0 auto;padding:16px max(4vw,12px) 120px}
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ld=(k,d)=>{try{const v=localStorage.getItem('qb_'+k);return v?JSON.parse(v):d}catch(e){return d}};
-const sv=(k,v)=>{try{localStorage.setItem('qb_'+k,JSON.stringify(v))}catch(e){}};
+const SID=(new URLSearchParams(location.search).get('shop')||'').toLowerCase().replace(/[^a-z0-9-]/g,'');
+const NS='qb_'+(SID?SID+'_':'');
+const ld=(k,d)=>{try{const v=localStorage.getItem(NS+k);return v?JSON.parse(v):d}catch(e){return d}};
+const sv=(k,v)=>{try{localStorage.setItem(NS+k,JSON.stringify(v))}catch(e){}};
 const inr=n=>'₹'+(Math.round(n*100)/100).toLocaleString('en-IN',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});
 const num=v=>parseFloat(v)||0;
 let shop=ld('shop',{name:'Sample Store',tag:'Quality you can trust',addr:'Main Road, Mannarkkad',ph:'+91 90000 00000',gst:'',upi:'',pre:'INV-',next:1001,col:'#0b4fd6',foot:'Thank you! Visit again.',logo:''});
@@ -305,7 +311,7 @@ function rBill(b){
    <div class="bs"><div class="qr" id="qr"></div><table>${sm.map(r=>`<tr><td>${r[0]}</td><td>${inr(r[1])}</td></tr>`).join('')}
     <tr class="g"><td>Total</td><td>${inr(c.tot)}</td></tr></table></div>
    <div class="bw"><b>Rupees ${words(c.tot)} Only</b> · Paid by ${esc(b.pm)}${b.nt?'<br>Note: '+esc(b.nt):''}</div>
-   <div class="bf">${esc(shop.foot)}</div>`;
+   <div class="bf">${esc(shop.foot)}</div>${shop.brand===false?'':'<div class="pw">Powered by Align Media · +91 95628 27463</div>'}`;
   if(shop.upi&&b.pm!=='Cash'&&window.QRCode){
     const u=`upi://pay?pa=${encodeURIComponent(shop.upi)}&pn=${encodeURIComponent(shop.name)}&am=${c.tot}&cu=INR&tn=${encodeURIComponent(b.no)}`;
     try{new QRCode($('#qr'),{text:u,width:192,height:192,correctLevel:QRCode.CorrectLevel.M});$('#qr').insertAdjacentHTML('beforeend','<div>Scan to pay via UPI</div>')}catch(e){}
@@ -387,7 +393,19 @@ $('#lg').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileRea
   c.getContext('2d').drawImage(im,0,0,c.width,c.height);shop.logo=c.toDataURL('image/png');sv('shop',shop);toast('ലോഗോ ചേർത്തു')};im.src=r.result};r.readAsDataURL(f)};
 $('#sSave').onclick=()=>{sf.forEach(f=>shop[f]=$('#s_'+f).value);shop.next=num(shop.next)||1;sv('shop',shop);toast('ഷോപ്പ് വിവരങ്ങൾ സേവ് ചെയ്തു ✓')};
 
-rChips();fillForm();
+$('#bk').onclick=async()=>{const data=JSON.stringify({v:1,shop,prods,hist,at:new Date().toISOString()});const name=`QuickBill-backup-${(shop.name||'shop').replace(/[^A-Za-z0-9]+/g,'-')}-${new Date().toLocaleDateString('en-CA')}.json`;const blob=new Blob([data],{type:'application/json'});
+  try{const f=new File([blob],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return}}catch(e){if(e.name==='AbortError')return}
+  if(dl){try{await dl.save({filename:name,data:blob});toast('ബാക്കപ്പ് സേവ് ചെയ്തു');return}catch(e){}}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();toast('ബാക്കപ്പ് ഡൗൺലോഡ് ചെയ്തു')}catch(e){toast('ബാക്കപ്പ് പറ്റിയില്ല')}};
+$('#rs').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result);if(!j.shop)throw 0;
+  shop=j.shop;prods=j.prods||[];hist=j.hist||[];sv('shop',shop);sv('prods',prods);sv('hist',hist);rShop();rChips();rHist();toast('റീസ്റ്റോർ ചെയ്തു ✓ · '+hist.length+' ബിൽ')}catch(err){toast('ഈ ഫയൽ ശരിയായ ബാക്കപ്പ് അല്ല')}};r.readAsText(f);e.target.value=''};
+
+/* ---------- shop link (?shop=id) ---------- */
+async function seed(){if(!SID||ld('shop',null))return;try{const r=await fetch('shops/'+SID+'.json',{cache:'no-store'});if(!r.ok)return;const j=await r.json();
+  if(j.shop){shop={...shop,...j.shop};sv('shop',shop)}if(Array.isArray(j.products)){prods=j.products;sv('prods',prods)}rChips();document.title=shop.name+' · Bill';toast('സ്വാഗതം, '+shop.name)}catch(e){}}
+if(SID&&shop.name)document.title=shop.name+' · Bill';
+
+rChips();fillForm();seed();
 }
 </script>
 </body>
