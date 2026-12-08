@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quick Bill Setup</title>
+<link href="https://fonts.googleapis.com/css2?family=Anek+Malayalam:wght@400;500;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--pri:#0b4fd6;--grad:linear-gradient(135deg,#0b4fd6,#14b8d9);--line:#dbe3f0;--mut:#5b6b85}
+*{box-sizing:border-box}
+body{margin:0;background:#eef3fb;color:#0f1c33;font:16px/1.5 "Anek Malayalam",Inter,system-ui,sans-serif}
+header{background:var(--grad);color:#fff;padding:18px 16px}
+header h1{margin:0;font-size:22px}header p{margin:2px 0 0;opacity:.9;font-size:14px}
+main{max-width:720px;margin:0 auto;padding:16px 12px 60px;display:grid;gap:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:10px}
+.card h2{margin:0;font-size:18px}
+label{font-size:14px;color:var(--mut);display:block;margin-bottom:3px}
+input,textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;min-height:44px}
+textarea{min-height:140px;font-family:Inter,monospace;font-size:14px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button,.btn{font:inherit;font-weight:600;border:0;border-radius:10px;min-height:46px;padding:0 16px;background:var(--grad);color:#fff;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.ghost{background:#e6efff;color:var(--pri)}
+.out{background:#0f1c33;color:#e6edf8;border-radius:12px;padding:12px;font:13px/1.5 Inter,monospace;word-break:break-all}
+.note{font-size:13px;color:var(--mut);margin:0}
+ol{margin:0;padding-left:20px}
+#res:not([hidden]){display:grid;gap:10px}
+#lgp{width:64px;height:64px;object-fit:contain;border:1px solid var(--line);border-radius:10px;display:none}
+</style>
+</head>
+<body>
+<header><h1>Quick Bill · ഷോപ്പ് സെറ്റപ്പ്</h1><p>Align Media — ക്ലയന്റിന് സ്വന്തം ബിൽ ലിങ്ക് ഉണ്ടാക്കാൻ</p></header>
+<main>
+<div class="card">
+  <h2>1. ഷോപ്പ് വിവരങ്ങൾ</h2>
+  <div><label for="id">ലിങ്ക് ID (ഇംഗ്ലീഷ് ചെറിയ അക്ഷരം, സ്പേസ് ഇല്ല)</label><input id="id" placeholder="alikkal"></div>
+  <div><label for="name">ഷോപ്പ് പേര്</label><input id="name"></div>
+  <div><label for="tag">ടാഗ്‌ലൈൻ</label><input id="tag"></div>
+  <div><label for="addr">അഡ്രസ്</label><input id="addr"></div>
+  <div class="row2"><div><label for="ph">ഫോൺ</label><input id="ph" inputmode="tel"></div><div><label for="gst">GSTIN</label><input id="gst"></div></div>
+  <div class="row2"><div><label for="upi">UPI ID</label><input id="upi"></div><div><label for="pre">ബിൽ പ്രിഫിക്സ്</label><input id="pre" value="INV-"></div></div>
+  <div class="row2"><div><label for="next">തുടങ്ങുന്ന ബിൽ നമ്പർ</label><input id="next" type="number" value="1001"></div><div><label for="col">ബ്രാൻഡ് കളർ</label><input id="col" type="color" value="#0b4fd6" style="padding:4px"></div></div>
+  <div><label for="foot">ബില്ലിന് താഴെ എഴുത്ത്</label><input id="foot" value="Thank you! Visit again."></div>
+  <div style="display:flex;gap:12px;align-items:center"><div style="flex:1"><label for="lg">ലോഗോ</label><input id="lg" type="file" accept="image/*"></div><img id="lgp" alt=""></div>
+  <label style="display:flex;gap:10px;align-items:center;color:#0f1c33"><input id="brand" type="checkbox" checked style="width:22px;min-height:22px"> ബില്ലിൽ "Powered by Align Media" കാണിക്കുക</label>
+</div>
+<div class="card">
+  <h2>2. സ്ഥിരം സാധനങ്ങൾ</h2>
+  <p class="note">ഓരോ വരിയിലും: പേര്, റേറ്റ്</p>
+  <textarea id="pl" placeholder="Cement 50kg, 420&#10;Tiles box, 1150&#10;PVC pipe 1 inch, 180"></textarea>
+</div>
+<div class="card">
+  <h2>3. ഫയലും ലിങ്കും</h2>
+  <button id="go">ഫയൽ ഉണ്ടാക്കുക</button>
+  <div id="res" hidden>
+    <div class="out" id="link"></div>
+    <div class="row2"><button class="ghost" id="cp">ലിങ്ക് കോപ്പി</button><button class="ghost" id="dlb">JSON ഡൗൺലോഡ്</button></div>
+    <ol class="note">
+      <li>"JSON ഡൗൺലോഡ്" അമർത്തുക (<b id="fn"></b>).</li>
+      <li><a id="up" href="https://github.com/wowcraftsmkd-wq/quick-bill/upload/main/shops" target="_blank" rel="noopener">GitHub-ൽ shops ഫോൾഡറിലേക്ക് അപ്‌ലോഡ്</a> ചെയ്ത് Commit അമർത്തുക.</li>
+      <li>1–2 മിനിറ്റ് കഴിഞ്ഞ് മുകളിലെ ലിങ്ക് ക്ലയന്റിന് അയക്കുക. ആദ്യം തുറക്കുമ്പോൾ എല്ലാ വിവരങ്ങളും തനിയെ വരും.</li>
+    </ol>
+  </div>
+</div>
+</main>
+<script>
+{
+const $=s=>document.querySelector(s);let logo='',json='',fname='';
+$('#lg').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),s=Math.min(1,240/Math.max(im.width,im.height));c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);logo=c.toDataURL('image/png');$('#lgp').src=logo;$('#lgp').style.display='block'};im.src=r.result};r.readAsDataURL(f)};
+$('#go').onclick=()=>{
+  const id=$('#id').value.trim().toLowerCase().replace(/[^a-z0-9-]/g,'');if(!id){$('#id').focus();return}
+  const v=k=>$('#'+k).value.trim();
+  const shop={name:v('name')||id,tag:v('tag'),addr:v('addr'),ph:v('ph'),gst:v('gst'),upi:v('upi'),pre:v('pre'),next:parseInt(v('next'))||1001,col:$('#col').value,foot:v('foot'),logo,brand:$('#brand').checked};
+  const products=v('pl').split('\n').map(l=>{const m=l.match(/^(.*?)[,\t]\s*([\d.]+)\s*$/);return m?{n:m[1].trim(),r:parseFloat(m[2])}:null}).filter(Boolean);
+  json=JSON.stringify({shop,products},null,1);fname=id+'.json';
+  $('#link').textContent='https://wowcraftsmkd-wq.github.io/quick-bill/?shop='+id;$('#fn').textContent=fname;$('#res').hidden=false;
+};
+$('#cp').onclick=async()=>{try{await navigator.clipboard.writeText($('#link').textContent);$('#cp').textContent='കോപ്പി ചെയ്തു ✓'}catch(e){}};
+$('#dlb').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));a.download=fname;a.click()};
+}
+</script>
+</body>
+</html>
