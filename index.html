@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quick Bill Maker</title>
+<meta name="claude:search" content="A mobile-first bill and invoice maker for small shops and online sellers. Enter items with quantity and rate and a complete bill with totals, discount, GST, amount in words and a UPI payment QR is generated, ready to share as an image, print or send on WhatsApp. Saves shop details, a product list and bill history. Similar to a digital bill book or receipt generator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anek+Malayalam:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quick, trustworthy counter tool for shopkeepers
+   IDEA: a printed bill book — the live receipt is the picture
+   PICTURE: the bill itself, building as items are typed
+   COLOUR/TYPE: deep blue field, cyan accent, white paper; Anek Malayalam + Inter
+   LAYOUT: one calm column on phone; form left, live bill right on wide screens */
+:root{color-scheme:light dark;--bg:light-dark(#eef3fb,#0b1424);--card:light-dark(#fff,#13203a);--ink:light-dark(#0f1c33,#e6edf8);--mut:light-dark(#5b6b85,#93a3bf);--line:light-dark(#dbe3f0,#25355a);--pri:#0b4fd6;--acc:#14b8d9;--grad:linear-gradient(135deg,#0b4fd6,#14b8d9)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Anek Malayalam","Inter",system-ui,sans-serif;overflow-x:clip}
+input,select,button,textarea{font:inherit;font-size:16px;color:inherit}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);min-height:44px}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 16px;font-weight:600}
+label{font-size:14px;color:var(--mut);display:block;margin-bottom:4px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--grad);color:#fff;padding:14px max(4vw,14px) 0;position:sticky;top:0;z-index:5}
+.top h1{margin:0;font-size:22px;line-height:1.1;display:flex;align-items:center;gap:10px}
+.top h1 b{background:#fff;color:var(--pri);border-radius:8px;padding:2px 8px;font-size:15px}
+.tabs{display:flex;gap:4px;margin-top:12px;overflow-x:auto}
+.tabs button{background:transparent;color:#ffffffcc;border-radius:10px 10px 0 0;flex:none}
+.tabs button.on{background:var(--bg);color:var(--ink)}
+</style>
+<header class="top">
+  <h1>Quick Bill <b>₹</b></h1>
+  <nav class="tabs" id="tabs">
+    <button data-t="bill" class="on">പുതിയ ബിൽ</button>
+    <button data-t="prod">സാധനങ്ങൾ</button>
+    <button data-t="hist">ബിൽ ഹിസ്റ്ററി</button>
+    <button data-t="shop">ഷോപ്പ് വിവരങ്ങൾ</button>
+  </nav>
+</header>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:16px max(4vw,12px) 120px}
+.pane{display:none}.pane.on{display:block}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media(min-width:960px){.grid{grid-template-columns:minmax(0,1fr) 420px;align-items:start}.side{position:sticky;top:120px}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card h2{margin:0 0 12px;font-size:18px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px}
+.chip{flex:none;background:light-dark(#e6efff,#1b2d52);color:var(--ink);font-weight:500;min-height:38px;padding:0 12px;border-radius:20px}
+.chip small{color:var(--mut);margin-left:4px}
+.it{display:grid;grid-template-columns:minmax(0,1fr) 64px 90px 36px;gap:6px;align-items:center;margin-bottom:8px}
+.it .amt{grid-column:1/-1;text-align:right;font:600 14px Inter;color:var(--mut);margin-top:-4px}
+.it input{padding:8px;min-height:42px}
+.x{background:transparent;color:#d33;padding:0;min-height:36px;font-size:22px;line-height:1}
+.add{background:light-dark(#e6efff,#1b2d52);color:var(--pri);width:100%}
+.hd{display:grid;grid-template-columns:minmax(0,1fr) 64px 90px 36px;gap:6px;font-size:13px;color:var(--mut);margin-bottom:4px}
+.tot{display:grid;gap:10px}
+.big{display:flex;justify-content:space-between;align-items:baseline;padding:14px;border-radius:12px;background:var(--grad);color:#fff;margin-top:6px}
+.big strong{font:700 clamp(26px,6vw,34px) Inter;white-space:nowrap}
+.pri{background:var(--grad);color:#fff}
+.ghost{background:light-dark(#e6efff,#1b2d52);color:var(--ink)}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:10px max(4vw,12px) calc(10px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);display:flex;gap:8px;z-index:6}
+.bar button{flex:1}
+@media(min-width:960px){.bar{display:none}}
+.note{font-size:13px;color:var(--mut);margin:8px 0 0}
+</style>
+<main>
+<section class="pane on" id="p-bill">
+  <div class="grid">
+    <div>
+      <div class="card" style="margin-bottom:16px">
+        <h2>കസ്റ്റമർ</h2>
+        <div class="row2">
+          <div><label for="cn">പേര്</label><input id="cn" placeholder="Customer name"></div>
+          <div><label for="cp">ഫോൺ (WhatsApp)</label><input id="cp" inputmode="tel" placeholder="98xxxxxxxx"></div>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:16px">
+        <h2>സാധനങ്ങൾ</h2>
+        <div class="chips" id="chips"></div>
+        <div class="hd"><span>Item</span><span>Qty</span><span>Rate ₹</span><span></span></div>
+        <div id="items"></div>
+        <button class="add" id="addIt">+ ഒരു ഐറ്റം കൂടി</button>
+        <datalist id="pl"></datalist>
+      </div>
+      <div class="card">
+        <h2>ഡിസ്കൗണ്ട്, GST, പേയ്മെന്റ്</h2>
+        <div class="tot">
+          <div class="row2">
+            <div><label for="ds">ഡിസ്കൗണ്ട്</label><input id="ds" type="number" inputmode="decimal" placeholder="0"></div>
+            <div><label for="dt">തരം</label><select id="dt"><option value="r">₹ തുക</option><option value="p">% ശതമാനം</option></select></div>
+          </div>
+          <div class="row2">
+            <div><label for="gs">GST</label><select id="gs"><option value="0">GST ഇല്ല</option><option>5</option><option>12</option><option>18</option><option>28</option></select></div>
+            <div><label for="ex">ഡെലിവറി / മറ്റ് ചാർജ് ₹</label><input id="ex" type="number" inputmode="decimal" placeholder="0"></div>
+          </div>
+          <div class="row2">
+            <div><label for="pm">പേയ്മെന്റ്</label><select id="pm"><option>Cash</option><option>UPI</option><option>Card</option><option>Bank transfer</option><option>Pending</option></select></div>
+            <div><label for="fm">ബിൽ സൈസ്</label><select id="fm"><option value="a5">A5 / മൊബൈൽ</option><option value="t">തെർമൽ (80mm)</option></select></div>
+          </div>
+          <div><label for="nt">നോട്ട് (ഓപ്ഷണൽ)</label><input id="nt" placeholder="e.g. 7 days replacement"></div>
+        </div>
+      </div>
+    </div>
+    <div class="side">
+      <div class="card">
+        <h2>ആകെ</h2>
+        <div id="sum"></div>
+        <div class="big"><span>Grand total</span><strong id="gt">₹0</strong></div>
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button class="pri" style="flex:2" data-a="prev">ബിൽ കാണുക & അയക്കുക</button>
+          <button class="ghost" style="flex:1" data-a="clear">ക്ലിയർ</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.list{display:grid;gap:8px}
+.li{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.li div{flex:1}.li b{display:block}.li span{font-size:13px;color:var(--mut)}
+.li .v{font:600 15px Inter;white-space:nowrap}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+.kp div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.kp b{display:block;font:700 22px Inter;white-space:nowrap}.kp span{font-size:13px;color:var(--mut)}
+.empty{color:var(--mut);text-align:center;padding:30px 10px}
+</style>
+<section class="pane" id="p-prod">
+  <div class="card" style="margin-bottom:14px">
+    <h2>സ്ഥിരം സാധനങ്ങൾ (റേറ്റ് സഹിതം)</h2>
+    <div class="it" style="grid-template-columns:minmax(0,1fr) 100px 80px">
+      <input id="pn" placeholder="സാധനത്തിന്റെ പേര്"><input id="pr" type="number" inputmode="decimal" placeholder="Rate ₹"><button class="pri" id="pAdd">Add</button>
+    </div>
+    <p class="note">ഇവിടെ ചേർത്താൽ ബില്ലിൽ ഒറ്റ ടാപ്പിൽ റേറ്റ് സഹിതം വരും.</p>
+  </div>
+  <div class="list" id="plist"></div>
+</section>
+
+<section class="pane" id="p-hist">
+  <div class="kp" id="kpi"></div>
+  <input id="hq" placeholder="പേര്, ഫോൺ, ബിൽ നമ്പർ തിരയുക" style="margin-bottom:12px">
+  <div class="list" id="hlist"></div>
+</section>
+
+<section class="pane" id="p-shop">
+  <div class="card">
+    <h2>ഷോപ്പ് വിവരങ്ങൾ (ഒരിക്കൽ മതി)</h2>
+    <div class="tot" id="shopF">
+      <div><label>ലോഗോ</label><input type="file" accept="image/*" id="lg"></div>
+      <div><label for="s_name">ഷോപ്പ് പേര്</label><input id="s_name"></div>
+      <div><label for="s_tag">ടാഗ്‌ലൈൻ</label><input id="s_tag"></div>
+      <div><label for="s_addr">അഡ്രസ്</label><input id="s_addr"></div>
+      <div class="row2"><div><label for="s_ph">ഫോൺ</label><input id="s_ph" inputmode="tel"></div><div><label for="s_gst">GSTIN (ഉണ്ടെങ്കിൽ)</label><input id="s_gst"></div></div>
+      <div class="row2"><div><label for="s_upi">UPI ID (QR-ന്)</label><input id="s_upi" placeholder="name@okaxis"></div><div><label for="s_pre">ബിൽ പ്രിഫിക്സ്</label><input id="s_pre"></div></div>
+      <div class="row2"><div><label for="s_next">അടുത്ത ബിൽ നമ്പർ</label><input id="s_next" type="number"></div><div><label for="s_col">ബിൽ കളർ</label><input id="s_col" type="color" style="padding:4px"></div></div>
+      <div><label for="s_foot">ബില്ലിന് താഴെ എഴുത്ത്</label><input id="s_foot"></div>
+      <button class="pri" id="sSave">സേവ് ചെയ്യുക</button>
+      <p class="note">എല്ലാ ഡാറ്റയും ഈ ഫോണിൽ മാത്രം സൂക്ഷിക്കുന്നു. സാമ്പിൾ വിവരങ്ങൾ മാറ്റി നിങ്ങളുടേത് ചേർക്കുക.</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<div class="bar"><span style="align-self:center;font:700 20px Inter;flex:1;white-space:nowrap" id="gt2">₹0</span><button class="pri" data-a="prev">ബിൽ കാണുക</button></div>
+
+<style>
+.mod{position:fixed;inset:0;background:#0009;z-index:20;display:none;overflow:auto;padding:16px 10px 140px}
+.mod.on{display:block}
+.acts{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--card);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:none;gap:8px;flex-wrap:wrap;justify-content:center;border-top:1px solid var(--line)}
+.mod.on+.acts{display:flex}
+.acts button,.acts a{flex:1 1 140px;max-width:220px;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;border-radius:10px;min-height:44px;font-weight:600}
+.wa{background:#1fa855;color:#fff}
+#bill{background:#fff;color:#111;margin:0 auto;font-family:Inter,sans-serif;--c:#0b4fd6}
+#bill.a5{width:min(560px,100%);border-radius:6px;overflow:hidden}
+#bill.t{width:300px;font-size:12px;padding:14px 12px}
+.bh{background:var(--c);color:#fff;padding:18px 20px;display:flex;gap:14px;align-items:center}
+.bh img{width:56px;height:56px;object-fit:contain;background:#fff;border-radius:8px;padding:4px}
+.bh h3{margin:0;font-size:22px;line-height:1.15}.bh p{margin:2px 0 0;font-size:12px;opacity:.9}
+.bm{padding:14px 20px;display:flex;justify-content:space-between;gap:10px;font-size:13px;border-bottom:1px solid #e5e7eb}
+.bm b{display:block;font-size:11px;color:#6b7280;font-weight:500}
+.bt{width:100%;border-collapse:collapse;font-size:13px}
+.bt th{background:#f3f4f6;font-weight:600;text-align:left;padding:8px 6px;font-size:12px}
+.bt td{padding:8px 6px;border-bottom:1px solid #eef0f3}
+.bt .n{text-align:right;white-space:nowrap}
+.a5 .bt th:first-child,.a5 .bt td:first-child{padding-left:20px}.a5 .bt th:last-child,.a5 .bt td:last-child{padding-right:20px}
+.bs{padding:12px 20px;display:flex;gap:14px;justify-content:space-between;align-items:flex-end;flex-wrap:wrap}
+.bs table{font-size:13px;margin-left:auto}.bs td{padding:3px 0 3px 18px;text-align:right;white-space:nowrap}
+.bs .g td{font-size:18px;font-weight:700;color:var(--c);border-top:2px solid var(--c);padding-top:8px}
+.qr{text-align:center;font-size:10px;color:#6b7280}.qr canvas,.qr img{width:96px!important;height:96px!important}
+.bw{padding:0 20px 10px;font-size:12px;color:#374151}
+.bf{padding:12px 20px;text-align:center;font-size:12px;color:#6b7280;border-top:1px dashed #d1d5db}
+.t .bh{background:none;color:#111;flex-direction:column;text-align:center;padding:0 0 8px;border-bottom:1px dashed #999}
+.t .bh img{width:44px;height:44px}.t .bh h3{font-size:16px}
+.t .bm,.t .bs,.t .bw,.t .bf{padding-left:0;padding-right:0}.t .bt th{background:none;border-bottom:1px dashed #999}
+.t .bs{flex-direction:column-reverse;align-items:stretch}.t .bs table{width:100%}.t .bs .g td{color:#111;border-color:#111}
+@media print{body *{visibility:hidden}#bill,#bill *{visibility:visible}#bill{position:absolute;left:0;top:0;width:100%!important}.mod{background:none;padding:0}}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;z-index:30;font-size:14px;opacity:0;transition:.25s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.on{opacity:1}
+</style>
+<div class="mod" id="mod"><div id="bill" class="a5"></div></div>
+<div class="acts">
+  <button class="pri" data-a="img">ഇമേജ് ഷെയർ</button>
+  <a class="wa" id="wa" href="#" target="_blank" rel="noopener">WhatsApp</a>
+  <button class="ghost" data-a="print">പ്രിന്റ് / PDF</button>
+  <button class="ghost" data-a="save">സേവ് + പുതിയ ബിൽ</button>
+  <button class="ghost" data-a="close">തിരികെ</button>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ld=(k,d)=>{try{const v=localStorage.getItem('qb_'+k);return v?JSON.parse(v):d}catch(e){return d}};
+const sv=(k,v)=>{try{localStorage.setItem('qb_'+k,JSON.stringify(v))}catch(e){}};
+const inr=n=>'₹'+(Math.round(n*100)/100).toLocaleString('en-IN',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});
+const num=v=>parseFloat(v)||0;
+let shop=ld('shop',{name:'Sample Store',tag:'Quality you can trust',addr:'Main Road, Mannarkkad',ph:'+91 90000 00000',gst:'',upi:'',pre:'INV-',next:1001,col:'#0b4fd6',foot:'Thank you! Visit again.',logo:''});
+let prods=ld('prods',[{n:'Shirt',r:650},{n:'Jeans',r:1200},{n:'T-shirt',r:399},{n:'Kurta',r:850}]);
+let hist=ld('hist',[]);
+let bill=ld('draft',null)||blank();
+let fm='a5';
+function blank(){return{cn:'',cp:'',items:[{n:'',q:1,r:''}],ds:'',dt:'r',gs:'0',ex:'',pm:'Cash',nt:''}}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2200)}
+
+function calc(b){
+  const sub=b.items.reduce((s,i)=>s+num(i.q)*num(i.r),0);
+  const d=b.dt==='p'?sub*num(b.ds)/100:num(b.ds);
+  const tx=Math.max(sub-d,0),g=tx*num(b.gs)/100,ex=num(b.ex);
+  const raw=tx+g+ex,tot=Math.round(raw);
+  return{sub,d,tx,g,ex,ro:tot-raw,tot};
+}
+function words(n){
+  const a=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'],
+  t=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+  const two=x=>x<20?a[x]:t[Math.floor(x/10)]+(x%10?' '+a[x%10]:'');
+  const three=x=>(x>99?a[Math.floor(x/100)]+' Hundred'+(x%100?' ':''):'')+(x%100?two(x%100):'');
+  if(!n)return'Zero';let s='';
+  const cr=Math.floor(n/1e7);n%=1e7;const lk=Math.floor(n/1e5);n%=1e5;const th=Math.floor(n/1e3);n%=1e3;
+  if(cr)s+=three(cr)+' Crore ';if(lk)s+=two(lk)+' Lakh ';if(th)s+=two(th)+' Thousand ';if(n)s+=three(n);
+  return s.trim();
+}
+
+/* ---------- bill form ---------- */
+function rItems(){
+  $('#items').innerHTML=bill.items.map((i,k)=>`<div class="it" data-k="${k}">
+    <input list="pl" data-f="n" value="${esc(i.n)}" placeholder="Item ${k+1}">
+    <input data-f="q" type="number" inputmode="decimal" value="${esc(i.q)}">
+    <input data-f="r" type="number" inputmode="decimal" value="${esc(i.r)}" placeholder="0">
+    <button class="x" data-del="${k}" aria-label="Remove">×</button>
+    <div class="amt">${inr(num(i.q)*num(i.r))}</div></div>`).join('');
+}
+function rChips(){
+  $('#chips').innerHTML=prods.map((p,k)=>`<button class="chip" data-p="${k}">${esc(p.n)}<small>${inr(p.r)}</small></button>`).join('');
+  $('#pl').innerHTML=prods.map(p=>`<option value="${esc(p.n)}">`).join('');
+}
+function rSum(){
+  const c=calc(bill);
+  const rows=[['Subtotal',c.sub],c.d?['Discount',-c.d]:0,c.g?[`GST ${bill.gs}%`,c.g]:0,c.ex?['Other charges',c.ex]:0,Math.abs(c.ro)>.001?['Round off',c.ro]:0].filter(Boolean);
+  $('#sum').innerHTML=rows.map(r=>`<div style="display:flex;justify-content:space-between;padding:4px 0"><span>${r[0]}</span><span style="font:600 15px Inter">${inr(r[1])}</span></div>`).join('');
+  $('#gt').textContent=$('#gt2').textContent=inr(c.tot);
+  sv('draft',bill);
+}
+function fillForm(){
+  ['cn','cp','ds','dt','gs','ex','pm','nt'].forEach(f=>$('#'+f).value=bill[f]??'');
+  $('#fm').value=fm;rItems();rSum();
+}
+$('#items').addEventListener('input',e=>{
+  const r=e.target.closest('.it');if(!r)return;const i=bill.items[r.dataset.k],f=e.target.dataset.f;
+  i[f]=e.target.value;
+  if(f==='n'){const p=prods.find(p=>p.n.toLowerCase()===i.n.toLowerCase());if(p&&!i.r){i.r=p.r;r.querySelector('[data-f=r]').value=p.r}}
+  r.querySelector('.amt').textContent=inr(num(i.q)*num(i.r));rSum();
+});
+$('#items').addEventListener('click',e=>{const d=e.target.dataset.del;if(d==null)return;bill.items.splice(d,1);if(!bill.items.length)bill.items.push({n:'',q:1,r:''});rItems();rSum()});
+$('#addIt').onclick=()=>{bill.items.push({n:'',q:1,r:''});rItems();rSum();$$('#items [data-f=n]').pop().focus()};
+$('#chips').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;const p=prods[b.dataset.p];
+  const ex=bill.items.find(i=>i.n===p.n);if(ex)ex.q=num(ex.q)+1;else{const em=bill.items.find(i=>!i.n&&!num(i.r));if(em){em.n=p.n;em.r=p.r}else bill.items.push({n:p.n,q:1,r:p.r})}
+  rItems();rSum();toast(p.n+' ചേർത്തു')};
+['cn','cp','ds','dt','gs','ex','pm','nt'].forEach(f=>$('#'+f).addEventListener('input',e=>{bill[f]=e.target.value;rSum()}));
+$('#fm').onchange=e=>fm=e.target.value;
+
+/* ---------- bill render ---------- */
+let cur=null;
+function rBill(b){
+  const c=calc(b),items=b.items.filter(i=>i.n||num(i.r));
+  const el=$('#bill');el.className=b.fm||fm;el.style.setProperty('--c',shop.col||'#0b4fd6');
+  const sm=[['Subtotal',c.sub],c.d?['Discount'+(b.dt==='p'?` (${b.ds}%)`:''),-c.d]:0,
+    c.g?['CGST '+b.gs/2+'%',c.g/2]:0,c.g?['SGST '+b.gs/2+'%',c.g/2]:0,c.ex?['Other charges',c.ex]:0,Math.abs(c.ro)>.001?['Round off',c.ro]:0].filter(Boolean);
+  el.innerHTML=`<div class="bh">${shop.logo?`<img src="${esc(shop.logo)}" alt="">`:''}<div><h3>${esc(shop.name)}</h3>
+    ${shop.tag?`<p>${esc(shop.tag)}</p>`:''}<p>${esc(shop.addr)}${shop.ph?' · '+esc(shop.ph):''}</p>${shop.gst?`<p>GSTIN: ${esc(shop.gst)}</p>`:''}</div></div>
+   <div class="bm"><div><b>Bill to</b>${esc(b.cn||'Walk-in customer')}${b.cp?'<br>'+esc(b.cp):''}</div>
+    <div style="text-align:right"><b>Bill no</b>${esc(b.no)}<br>${esc(b.date)}</div></div>
+   <table class="bt"><thead><tr><th>Item</th><th class="n">Qty</th><th class="n">Rate</th><th class="n">Amount</th></tr></thead><tbody>
+    ${items.map(i=>`<tr><td>${esc(i.n||'Item')}</td><td class="n">${esc(i.q)}</td><td class="n">${inr(num(i.r))}</td><td class="n">${inr(num(i.q)*num(i.r))}</td></tr>`).join('')}</tbody></table>
+   <div class="bs"><div class="qr" id="qr"></div><table>${sm.map(r=>`<tr><td>${r[0]}</td><td>${inr(r[1])}</td></tr>`).join('')}
+    <tr class="g"><td>Total</td><td>${inr(c.tot)}</td></tr></table></div>
+   <div class="bw"><b>Rupees ${words(c.tot)} Only</b> · Paid by ${esc(b.pm)}${b.nt?'<br>Note: '+esc(b.nt):''}</div>
+   <div class="bf">${esc(shop.foot)}</div>`;
+  if(shop.upi&&b.pm!=='Cash'&&window.QRCode){
+    const u=`upi://pay?pa=${encodeURIComponent(shop.upi)}&pn=${encodeURIComponent(shop.name)}&am=${c.tot}&cu=INR&tn=${encodeURIComponent(b.no)}`;
+    try{new QRCode($('#qr'),{text:u,width:192,height:192,correctLevel:QRCode.CorrectLevel.M});$('#qr').insertAdjacentHTML('beforeend','<div>Scan to pay via UPI</div>')}catch(e){}
+  }
+  const ph=(b.cp||'').replace(/\D/g,''),to=ph.length===10?'91'+ph:ph;
+  const txt=`*${shop.name}*\nBill ${b.no} · ${b.date}\n\n`+items.map(i=>`${i.n} × ${i.q} = ${inr(num(i.q)*num(i.r))}`).join('\n')+
+    `\n\n*Total: ${inr(c.tot)}*`+(shop.upi?`\nUPI: ${shop.upi}`:'')+`\n\n${shop.foot}`;
+  $('#wa').href=`https://wa.me/${to}?text=${encodeURIComponent(txt)}`;
+}
+function openPrev(){
+  if(!bill.items.some(i=>num(i.r))){toast('ഒരു ഐറ്റമെങ്കിലും റേറ്റ് സഹിതം ചേർക്കൂ');return}
+  const d=new Date();cur={...bill,items:bill.items.map(i=>({...i})),fm,no:(shop.pre||'')+shop.next,
+    date:d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})+' '+d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}),ts:Date.now()};
+  rBill(cur);$('#mod').classList.add('on');$('#mod').scrollTop=0;
+}
+function saveCur(){
+  if(!cur||hist.some(h=>h.no===cur.no&&h.ts===cur.ts))return;
+  cur.tot=calc(cur).tot;hist.unshift(cur);sv('hist',hist);shop.next=num(shop.next)+1;sv('shop',shop);
+}
+let dl=null;try{window.claude&&claude.use('downloads').then(d=>dl=d).catch(()=>{})}catch(e){}
+async function shareImg(){
+  if(!window.html2canvas){toast('ഇമേജ് ടൂൾ ലോഡ് ആയില്ല');return}
+  toast('ഇമേജ് ഉണ്ടാക്കുന്നു…');
+  const cv=await html2canvas($('#bill'),{scale:2.5,backgroundColor:'#ffffff',useCORS:true});
+  const blob=await new Promise(r=>cv.toBlob(r,'image/png'));const name=`Bill-${cur.no}.png`;
+  saveCur();
+  try{const f=new File([blob],name,{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return}}catch(e){if(e.name==='AbortError')return}
+  if(dl){try{await dl.save({filename:name,data:blob});toast('സേവ് ചെയ്തു');return}catch(e){}}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();toast('ഡൗൺലോഡ് ചെയ്തു')}catch(e){toast('ഈ വ്യൂവിൽ ഡൗൺലോഡ് പറ്റില്ല')}
+}
+
+/* ---------- actions ---------- */
+document.addEventListener('click',e=>{
+  const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;
+  if(a==='prev')openPrev();
+  if(a==='close')$('#mod').classList.remove('on');
+  if(a==='clear'){bill=blank();fillForm();toast('ക്ലിയർ ചെയ്തു')}
+  if(a==='img')shareImg();
+  if(a==='print'){saveCur();try{window.print()}catch(err){toast('പ്രിന്റ് ഈ വ്യൂവിൽ പറ്റില്ല')}}
+  if(a==='save'){saveCur();bill=blank();fillForm();$('#mod').classList.remove('on');toast('ബിൽ സേവ് ചെയ്തു ✓');rHist()}
+});
+$('#wa').addEventListener('click',()=>saveCur());
+$('#mod').addEventListener('click',e=>{if(e.target.id==='mod')$('#mod').classList.remove('on')});
+
+/* ---------- tabs ---------- */
+$('#tabs').onclick=e=>{const t=e.target.dataset.t;if(!t)return;$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  $$('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));$('.bar').style.visibility=t==='bill'?'':'hidden';
+  if(t==='hist')rHist();if(t==='prod')rProd();if(t==='shop')rShop()};
+
+/* ---------- products ---------- */
+function rProd(){
+  $('#plist').innerHTML=prods.length?prods.map((p,k)=>`<div class="li"><div><b>${esc(p.n)}</b></div><span class="v">${inr(p.r)}</span><button class="x" data-pd="${k}" aria-label="Delete">×</button></div>`).join(''):'<div class="empty">ഇതുവരെ സാധനങ്ങൾ ഇല്ല</div>';
+}
+$('#pAdd').onclick=()=>{const n=$('#pn').value.trim(),r=num($('#pr').value);if(!n){toast('പേര് ചേർക്കൂ');return}
+  const ex=prods.find(p=>p.n.toLowerCase()===n.toLowerCase());if(ex)ex.r=r;else prods.push({n,r});
+  sv('prods',prods);$('#pn').value=$('#pr').value='';rProd();rChips();$('#pn').focus()};
+$('#plist').onclick=e=>{const k=e.target.dataset.pd;if(k==null)return;prods.splice(k,1);sv('prods',prods);rProd();rChips()};
+
+/* ---------- history ---------- */
+function rHist(){
+  const today=new Date().toDateString(),td=hist.filter(h=>new Date(h.ts).toDateString()===today);
+  const mo=new Date();mo.setDate(1);mo.setHours(0,0,0,0);const mb=hist.filter(h=>h.ts>=mo);
+  const pend=hist.filter(h=>h.pm==='Pending');
+  $('#kpi').innerHTML=`<div><b>${inr(td.reduce((s,h)=>s+h.tot,0))}</b><span>ഇന്നത്തെ വിൽപന · ${td.length} ബിൽ</span></div>
+   <div><b>${inr(mb.reduce((s,h)=>s+h.tot,0))}</b><span>ഈ മാസം · ${mb.length} ബിൽ</span></div>
+   <div><b>${inr(pend.reduce((s,h)=>s+h.tot,0))}</b><span>പെൻഡിംഗ് · ${pend.length}</span></div>`;
+  const q=$('#hq').value.toLowerCase(),l=hist.filter(h=>!q||[h.no,h.cn,h.cp].join(' ').toLowerCase().includes(q));
+  $('#hlist').innerHTML=l.length?l.map(h=>`<div class="li"><div><b>${esc(h.cn||'Walk-in')} · ${esc(h.no)}</b><span>${esc(h.date)} · ${esc(h.pm)}</span></div>
+    <span class="v">${inr(h.tot)}</span><button class="ghost" style="min-height:38px;padding:0 10px" data-h="${esc(h.no)}" data-ts="${h.ts}">തുറക്കുക</button></div>`).join(''):'<div class="empty">സേവ് ചെയ്ത ബില്ലുകൾ ഇവിടെ കാണാം</div>';
+}
+$('#hq').oninput=rHist;
+$('#hlist').onclick=e=>{const b=e.target.closest('[data-h]');if(!b)return;cur=hist.find(h=>h.no===b.dataset.h&&String(h.ts)===b.dataset.ts);if(cur){rBill(cur);$('#mod').classList.add('on')}};
+
+/* ---------- shop ---------- */
+const sf=['name','tag','addr','ph','gst','upi','pre','next','col','foot'];
+function rShop(){sf.forEach(f=>$('#s_'+f).value=shop[f]??'')}
+$('#lg').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{
+  const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),s=Math.min(1,240/Math.max(im.width,im.height));c.width=im.width*s;c.height=im.height*s;
+  c.getContext('2d').drawImage(im,0,0,c.width,c.height);shop.logo=c.toDataURL('image/png');sv('shop',shop);toast('ലോഗോ ചേർത്തു')};im.src=r.result};r.readAsDataURL(f)};
+$('#sSave').onclick=()=>{sf.forEach(f=>shop[f]=$('#s_'+f).value);shop.next=num(shop.next)||1;sv('shop',shop);toast('ഷോപ്പ് വിവരങ്ങൾ സേവ് ചെയ്തു ✓')};
+
+rChips();fillForm();
+}
+</script>
+</body>
+</html>
